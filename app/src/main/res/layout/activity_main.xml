@@ -21,10 +21,19 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="4dp"
             android:text="Tự đánh đàn Nghịch Thủy Hàn (21 &amp; 36 phím)"
             android:textColor="#64748B"
             android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:text="TBOYSTUDIO - Nguyễn Đức Thuận"
+            android:textColor="#0D9488"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
         <!-- Quyền hệ thống -->
         <LinearLayout
@@ -231,5 +240,15 @@
                 android:backgroundTint="#0284C7"
                 android:text="✓ Nạp Sheet Vào Bộ Phát" />
         </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="8dp"
+            android:gravity="center"
+            android:text="Phát triển bởi TBOYSTUDIO - Nguyễn Đức Thuận"
+            android:textColor="#64748B"
+            android:textSize="12sp" />
     </LinearLayout>
 </ScrollView>
