@@ -1,42 +1,23 @@
 package com.tboystudio.nshautopiano
 
+import android.annotation.SuppressLint
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.provider.Settings
-import android.view.View
-import android.widget.CheckBox
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.SeekBar
-import android.widget.TextView
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var webView: WebView
     private lateinit var overlayManager: FloatingOverlayManager
-
-    private lateinit var tvHeaderStatus: TextView
-    private lateinit var tvAccStatus: TextView
-    private lateinit var tvOverlayStatus: TextView
-    private lateinit var tvCalibInfo: TextView
-    private lateinit var tvSongTitle: TextView
-    private lateinit var tvSongMeta: TextView
-    private lateinit var tvSpeedVal: TextView
-    private lateinit var tvTransposeVal: TextView
-    private lateinit var seekTranspose: SeekBar
-
-    private lateinit var tabPlayer: LinearLayout
-    private lateinit var tabSheet: LinearLayout
-    private lateinit var tabSettings: LinearLayout
-
-    private lateinit var navPlayer: TextView
-    private lateinit var navSheet: TextView
-    private lateinit var navSettings: TextView
 
     private val pickMidiLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -44,6 +25,7 @@ class MainActivity : AppCompatActivity() {
         if (uri != null) loadMidiFromUri(uri)
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -51,132 +33,24 @@ class MainActivity : AppCompatActivity() {
         overlayManager = FloatingOverlayManager(this)
         loadSavedCalibration()
 
-        tvHeaderStatus = findViewById(R.id.tvHeaderStatus)
-        tvAccStatus = findViewById(R.id.tvAccStatus)
-        tvOverlayStatus = findViewById(R.id.tvOverlayStatus)
-        tvCalibInfo = findViewById(R.id.tvCalibInfo)
-        tvSongTitle = findViewById(R.id.tvSongTitle)
-        tvSongMeta = findViewById(R.id.tvSongMeta)
-        tvSpeedVal = findViewById(R.id.tvSpeedVal)
-        tvTransposeVal = findViewById(R.id.tvTransposeVal)
-        seekTranspose = findViewById(R.id.seekTranspose)
-
-        tabPlayer = findViewById(R.id.tabPlayer)
-        tabSheet = findViewById(R.id.tabSheet)
-        tabSettings = findViewById(R.id.tabSettings)
-
-        navPlayer = findViewById(R.id.navPlayer)
-        navSheet = findViewById(R.id.navSheet)
-        navSettings = findViewById(R.id.navSettings)
-
-        // Chuyển Tab
-        navPlayer.setOnClickListener { switchTab(0) }
-        navSheet.setOnClickListener { switchTab(1) }
-        navSettings.setOnClickListener { switchTab(2) }
-
-        // Quyền hệ thống
-        findViewById<View>(R.id.btnEnableAcc).setOnClickListener {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        webView = findViewById(R.id.webView)
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = true
         }
-
-        findViewById<View>(R.id.btnEnableOverlay).setOnClickListener {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:$packageName")
-            )
-            startActivity(intent)
-        }
-
-        // Mở file MIDI
-        findViewById<View>(R.id.btnOpenMidi).setOnClickListener {
-            pickMidiLauncher.launch(arrayOf("audio/midi", "audio/x-midi", "*/*"))
-        }
-
-        // Tab Sheet & Bài mẫu
-        val etSheet = findViewById<EditText>(R.id.etSheet)
-        val etBpm = findViewById<EditText>(R.id.etBpm)
-        findViewById<View>(R.id.btnLoadSheet).setOnClickListener {
-            val text = etSheet.text.toString()
-            val bpm = etBpm.text.toString().toIntOrNull() ?: 110
-            loadSheetAndSwitch(text, bpm, "Sheet Tự Nhập")
-        }
-
-        findViewById<View>(R.id.btnSample1).setOnClickListener {
-            val s = "Z X C V B N M A S D F G H J Q W E R T Y U"
-            etBpm.setText("140")
-            etSheet.setText(s)
-            loadSheetAndSwitch(s, 140, "Kiểm Tra 21 Phím")
-        }
-
-        findViewById<View>(R.id.btnSample2).setOnClickListener {
-            val s = "5. 1 3 5 1' - 7 6 5 - 3 4 5 6 5 - - - 5. 1 3 5 1' - 7 6 5 - 2 3 4 2 1 -"
-            etBpm.setText("96")
-            etSheet.setText(s)
-            loadSheetAndSwitch(s, 96, "Ánh Trăng Nói Hộ Lòng Tôi")
-        }
-
-        findViewById<View>(R.id.btnSample3).setOnClickListener {
-            val s = "(Z G) D S A G. - S D G H G - (X H) G D S A - G. A S D S - (C J) Q W E Q - H G D S A -"
-            etBpm.setText("108")
-            etSheet.setText(s)
-            loadSheetAndSwitch(s, 108, "Thanh Phong Ngâm")
-        }
-
-        // Điều chỉnh Speed & Transpose
-        findViewById<View>(R.id.btnAutoTranspose).setOnClickListener {
-            val sug = PianoState.currentSong?.suggestedTranspose ?: 0
-            PianoState.transpose = sug
-            seekTranspose.progress = sug + 12
-            tvTransposeVal.text = if (sug >= 0) "+$sug" else "$sug"
-        }
-
-        findViewById<SeekBar>(R.id.seekSpeed).setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
-                val sp = 0.5 + (progress * 0.05)
-                PianoState.speed = sp
-                tvSpeedVal.text = String.format("%.2fx", sp)
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                pushStatusToWeb()
             }
-            override fun onStartTrackingTouch(sb: SeekBar?) {}
-            override fun onStopTrackingTouch(sb: SeekBar?) {}
-        })
-
-        seekTranspose.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
-                val tr = progress - 12
-                PianoState.transpose = tr
-                tvTransposeVal.text = if (tr >= 0) "+$tr" else "$tr"
-            }
-            override fun onStartTrackingTouch(sb: SeekBar?) {}
-            override fun onStopTrackingTouch(sb: SeekBar?) {}
-        })
-
-        findViewById<CheckBox>(R.id.chkMode36).setOnCheckedChangeListener { _, isChecked ->
-            PianoState.mode36Keys = isChecked
         }
-
-        findViewById<CheckBox>(R.id.chkAutoFold).setOnCheckedChangeListener { _, isChecked ->
-            PianoState.autoFold = isChecked
-        }
-
-        // Bật Thanh Điều Khiển Nổi
-        findViewById<View>(R.id.btnShowOverlay).setOnClickListener {
-            if (!Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, "Hãy cấp quyền Hiển thị trên app khác ở tab Cài Đặt!", Toast.LENGTH_SHORT).show()
-                switchTab(2)
-                return@setOnClickListener
-            }
-            if (AutoPianoAccessibilityService.instance == null) {
-                Toast.makeText(this, "Hãy bật Quyền Trợ Năng ở tab Cài Đặt trước!", Toast.LENGTH_SHORT).show()
-                switchTab(2)
-                return@setOnClickListener
-            }
-            overlayManager.showControlBar()
-            Toast.makeText(this, "Đã bật thanh nổi! Mở game Nghịch Thủy Hàn và bấm 🎯 Căn chỉnh.", Toast.LENGTH_LONG).show()
-        }
+        webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
+        webView.loadUrl("file:///android_asset/ui/index.html")
 
         PianoState.onStateChanged = {
             runOnUiThread {
-                refreshPermissionBadges()
+                pushStatusToWeb()
                 overlayManager.updateControlBar()
             }
         }
@@ -185,75 +59,24 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         loadSavedCalibration()
-        refreshPermissionBadges()
+        pushStatusToWeb()
     }
 
-    private fun switchTab(idx: Int) {
-        tabPlayer.visibility = if (idx == 0) View.VISIBLE else View.GONE
-        tabSheet.visibility = if (idx == 1) View.VISIBLE else View.GONE
-        tabSettings.visibility = if (idx == 2) View.VISIBLE else View.GONE
-
-        val navs = listOf(navPlayer, navSheet, navSettings)
-        navs.forEachIndexed { i, tv ->
-            if (i == idx) {
-                tv.setBackgroundResource(R.drawable.bg_btn_jade)
-                tv.setTextColor(Color.WHITE)
-            } else {
-                tv.background = null
-                tv.setTextColor(Color.parseColor("#64748B"))
-            }
-        }
-    }
-
-    private fun loadSheetAndSwitch(text: String, bpm: Int, title: String) {
-        val song = MusicEngine.parseTextSheet(text, bpm, title)
-        if (song.notes.isEmpty()) {
-            Toast.makeText(this, "Không tìm thấy nốt hợp lệ trong Sheet", Toast.LENGTH_SHORT).show()
-            return
-        }
-        PianoState.currentSong = song
-        updateSongUi()
-        overlayManager.updateControlBar()
-        switchTab(0)
-        Toast.makeText(this, "Đã nạp ${song.notes.size} nốt!", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun refreshPermissionBadges() {
+    private fun pushStatusToWeb() {
+        if (!::webView.isInitialized) return
         val accOk = AutoPianoAccessibilityService.instance != null
         val ovOk = Settings.canDrawOverlays(this)
-
-        if (accOk && ovOk) {
-            tvHeaderStatus.text = "✓ Sẵn sàng"
-            tvHeaderStatus.setBackgroundResource(R.drawable.bg_pill_ok)
-            tvHeaderStatus.setTextColor(Color.parseColor("#047857"))
-        } else {
-            tvHeaderStatus.text = "Chưa đủ quyền"
-            tvHeaderStatus.setBackgroundResource(R.drawable.bg_pill_warn)
-            tvHeaderStatus.setTextColor(Color.parseColor("#B45309"))
+        val json = JSONObject().apply {
+            put("accOk", accOk)
+            put("ovOk", ovOk)
+            put("tlX", PianoState.topLeftX.toInt())
+            put("tlY", PianoState.topLeftY.toInt())
+            put("brX", PianoState.bottomRightX.toInt())
+            put("brY", PianoState.bottomRightY.toInt())
         }
-
-        if (accOk) {
-            tvAccStatus.text = "✓ Trợ năng (Tự chạm): Đã bật"
-            tvAccStatus.setBackgroundResource(R.drawable.bg_pill_ok)
-            tvAccStatus.setTextColor(Color.parseColor("#047857"))
-        } else {
-            tvAccStatus.text = "⚠ Trợ năng (Tự chạm): Chưa bật"
-            tvAccStatus.setBackgroundResource(R.drawable.bg_pill_warn)
-            tvAccStatus.setTextColor(Color.parseColor("#B45309"))
+        webView.post {
+            webView.evaluateJavascript("window.onStatusUpdate && window.onStatusUpdate($json)", null)
         }
-
-        if (ovOk) {
-            tvOverlayStatus.text = "✓ Cửa sổ nổi: Đã cấp quyền"
-            tvOverlayStatus.setBackgroundResource(R.drawable.bg_pill_ok)
-            tvOverlayStatus.setTextColor(Color.parseColor("#047857"))
-        } else {
-            tvOverlayStatus.text = "⚠ Cửa sổ nổi: Chưa cấp quyền"
-            tvOverlayStatus.setBackgroundResource(R.drawable.bg_pill_warn)
-            tvOverlayStatus.setTextColor(Color.parseColor("#B45309"))
-        }
-
-        tvCalibInfo.text = "Cao-Đô: (${PianoState.topLeftX.toInt()}, ${PianoState.topLeftY.toInt()}) • " +
-            "Thấp-Si: (${PianoState.bottomRightX.toInt()}, ${PianoState.bottomRightY.toInt()})"
     }
 
     private fun loadSavedCalibration() {
@@ -270,19 +93,21 @@ class MainActivity : AppCompatActivity() {
             val name = getFileName(uri).substringBeforeLast(".")
             val song = MusicEngine.parseMidi(bytes, name)
             PianoState.currentSong = song
-            updateSongUi()
             overlayManager.updateControlBar()
+
+            val json = JSONObject().apply {
+                put("title", song.title)
+                put("noteCount", song.notes.size)
+                put("durationSec", song.durationSec)
+                put("suggestedTranspose", song.suggestedTranspose)
+            }
+            webView.post {
+                webView.evaluateJavascript("window.onSongLoaded && window.onSongLoaded($json)", null)
+            }
             Toast.makeText(this, "Đã nạp MIDI: $name (${song.notes.size} nốt)", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Lỗi đọc MIDI: ${e.message}", Toast.LENGTH_LONG).show()
         }
-    }
-
-    private fun updateSongUi() {
-        val s = PianoState.currentSong ?: return
-        tvSongTitle.text = s.title
-        val trStr = if (s.suggestedTranspose >= 0) "+${s.suggestedTranspose}" else "${s.suggestedTranspose}"
-        tvSongMeta.text = "${s.notes.size} nốt • ${s.durationSec.toInt()}s • Gợi ý Transpose: $trStr"
     }
 
     private fun getFileName(uri: Uri): String {
@@ -291,5 +116,91 @@ class MainActivity : AppCompatActivity() {
             if (idx >= 0 && cursor.moveToFirst()) return cursor.getString(idx)
         }
         return "Bai_Nhac.mid"
+    }
+
+    inner class AndroidBridge {
+        @JavascriptInterface
+        fun openMidiPicker() {
+            runOnUiThread {
+                pickMidiLauncher.launch(arrayOf("audio/midi", "audio/x-midi", "*/*"))
+            }
+        }
+
+        @JavascriptInterface
+        fun openAccessibilitySettings() {
+            runOnUiThread {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+        }
+
+        @JavascriptInterface
+        fun openOverlaySettings() {
+            runOnUiThread {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    )
+                )
+            }
+        }
+
+        @JavascriptInterface
+        fun launchFloatingOverlay() {
+            runOnUiThread {
+                if (!Settings.canDrawOverlays(this@MainActivity)) {
+                    Toast.makeText(this@MainActivity, "Hãy cấp quyền Hiển thị trên ứng dụng khác trước!", Toast.LENGTH_SHORT).show()
+                    return@runOnUiThread
+                }
+                if (AutoPianoAccessibilityService.instance == null) {
+                    Toast.makeText(this@MainActivity, "Hãy bật Quyền Trợ Năng (Accessibility) trước!", Toast.LENGTH_SHORT).show()
+                    return@runOnUiThread
+                }
+                overlayManager.showControlBar()
+                Toast.makeText(this@MainActivity, "Đã bật thanh nổi! Mở game và bấm 🎯 Căn chỉnh.", Toast.LENGTH_LONG).show()
+            }
+        }
+
+        @JavascriptInterface
+        fun loadSheetText(text: String, bpm: Int, title: String): String {
+            val song = MusicEngine.parseTextSheet(text, bpm, title)
+            if (song.notes.isEmpty()) {
+                return JSONObject().put("success", false).toString()
+            }
+            PianoState.currentSong = song
+            runOnUiThread { overlayManager.updateControlBar() }
+            return JSONObject().apply {
+                put("success", true)
+                put("title", song.title)
+                put("noteCount", song.notes.size)
+                put("durationSec", song.durationSec)
+                put("suggestedTranspose", song.suggestedTranspose)
+            }.toString()
+        }
+
+        @JavascriptInterface
+        fun setSpeed(speed: Double) {
+            PianoState.speed = speed.coerceIn(0.4, 2.5)
+        }
+
+        @JavascriptInterface
+        fun setTranspose(tr: Int) {
+            PianoState.transpose = tr.coerceIn(-24, 24)
+        }
+
+        @JavascriptInterface
+        fun setMode36(enabled: Boolean) {
+            PianoState.mode36Keys = enabled
+        }
+
+        @JavascriptInterface
+        fun setAutoFold(enabled: Boolean) {
+            PianoState.autoFold = enabled
+        }
+
+        @JavascriptInterface
+        fun requestStatus() {
+            runOnUiThread { pushStatusToWeb() }
+        }
     }
 }
