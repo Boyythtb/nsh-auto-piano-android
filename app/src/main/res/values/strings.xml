@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NSH Cổ Cầm Auto</string>
+    <string name="accessibility_desc">Tự động chạm các nốt đàn Cổ Cầm trong game Nghịch Thủy Hàn</string>
+</resources>

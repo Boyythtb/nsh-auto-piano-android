@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F7F6F2"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="CỔ CẦM AUTO • ANDROID"
+            android:textColor="#0F172A"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:text="Tự đánh đàn Nghịch Thủy Hàn (21 &amp; 36 phím)"
+            android:textColor="#64748B"
+            android:textSize="13sp" />
+
+        <!-- Quyền hệ thống -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="#FFFFFF"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:id="@+id/tvAccStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Trợ năng: Chưa bật"
+                android:textColor="#0F172A"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnEnableAcc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="#0D9488"
+                android:text="1. Bật Quyền Trợ Năng (Accessibility)" />
+
+            <TextView
+                android:id="@+id/tvOverlayStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Cửa sổ nổi: Chưa cấp quyền"
+                android:textColor="#0F172A"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnEnableOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="#0284C7"
+                android:text="2. Cấp Quyền Hiển Thị Trên App Khác" />
+        </LinearLayout>
+
+        <!-- Bài nhạc & Điều chỉnh -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="#FFFFFF"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:id="@+id/tvSongTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Chưa chọn bài nhạc"
+                android:textColor="#0F172A"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvSongMeta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="Chọn file .mid hoặc dán sheet bên dưới"
+                android:textColor="#64748B"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnOpenMidi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:backgroundTint="#0284C7"
+                android:text="📂 Mở File MIDI (.mid)" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Tốc độ"
+                    android:textColor="#0F172A" />
+
+                <TextView
+                    android:id="@+id/tvSpeedVal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="1.00x"
+                    android:textColor="#0D9488"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <SeekBar
+                android:id="@+id/seekSpeed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="30"
+                android:progress="10" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Dịch Tông (Transpose)"
+                    android:textColor="#0F172A" />
+
+                <TextView
+                    android:id="@+id/tvTransposeVal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#D97706"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <SeekBar
+                android:id="@+id/seekTranspose"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="24"
+                android:progress="12" />
+
+            <Button
+                android:id="@+id/btnAutoTranspose"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:backgroundTint="#FEF3C7"
+                android:text="✨ Auto Tông C"
+                android:textColor="#B45309" />
+
+            <CheckBox
+                android:id="@+id/chkMode36"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Chế độ 36 phím (bỏ tick nếu dùng 21 phím)" />
+
+            <CheckBox
+                android:id="@+id/chkAutoFold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tự gấp quãng tám ngoài tầm (C3–B5)" />
+
+            <Button
+                android:id="@+id/btnShowOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:backgroundTint="#0D9488"
+                android:text="🎹 Bật Thanh Điều Khiển Nổi Trên Game" />
+        </LinearLayout>
+
+        <!-- Sheet Chữ / Cổ Phổ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#FFFFFF"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Dán Sheet Chữ (Q-M) hoặc Cổ Phổ (1-7)"
+                android:textColor="#0F172A"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etBpm"
+                android:layout_width="120dp"
+                android:layout_height="wrap_content"
+                android:hint="BPM (110)"
+                android:inputType="number"
+                android:text="110" />
+
+            <EditText
+                android:id="@+id/etSheet"
+                android:layout_width="match_parent"
+                android:layout_height="120dp"
+                android:gravity="top|start"
+                android:hint="Ví dụ: (Z A) A G G H H G - (V F) F D D S S A -"
+                android:inputType="textMultiLine" />
+
+            <Button
+                android:id="@+id/btnLoadSheet"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:backgroundTint="#0284C7"
+                android:text="✓ Nạp Sheet Vào Bộ Phát" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
