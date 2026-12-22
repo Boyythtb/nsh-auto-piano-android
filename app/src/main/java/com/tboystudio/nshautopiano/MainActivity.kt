@@ -196,8 +196,8 @@ class MainActivity : AppCompatActivity() {
         val navs = listOf(navPlayer, navSheet, navSettings)
         navs.forEachIndexed { i, tv ->
             if (i == idx) {
-                tv.setBackgroundResource(R.drawable.bg_tab_active)
-                tv.setTextColor(Color.parseColor("#0D9488"))
+                tv.setBackgroundResource(R.drawable.bg_btn_jade)
+                tv.setTextColor(Color.WHITE)
             } else {
                 tv.background = null
                 tv.setTextColor(Color.parseColor("#64748B"))
