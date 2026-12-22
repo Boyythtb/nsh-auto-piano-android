@@ -288,6 +288,24 @@ object MusicEngine {
                 continue
             }
 
+            // Hỗ trợ định dạng Genshin Dot-Notation: E....R..T..VA
+            val genshinDotRegex = Regex("""^[qwertuyasdfghjzxcvbnm.]+$""", RegexOption.IGNORE_CASE)
+            if (genshinDotRegex.matches(tok) && (tok.contains(".") || (tok.length > 1 && parseSingleToken(tok) == null))) {
+                val dotStep = stepSec * 0.5
+                val subRegex = Regex("""[qwertuyasdfghjzxcvbnm]+|\.""", RegexOption.IGNORE_CASE)
+                for (sub in subRegex.findAll(tok)) {
+                    val part = sub.value
+                    if (part == ".") {
+                        curT += dotStep
+                    } else {
+                        val chord = part.mapNotNull { parseSingleToken(it.toString()) }
+                        chord.forEach { events.add(NoteEvent(curT, it)) }
+                        curT += dotStep
+                    }
+                }
+                continue
+            }
+
             val m = parseSingleToken(tok)
             if (m != null) {
                 events.add(NoteEvent(curT, m))
