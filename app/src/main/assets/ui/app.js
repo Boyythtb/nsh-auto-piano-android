@@ -60,7 +60,7 @@ function renderSamples() {
       document.getElementById("sheetTitleInput").value = s.title;
       document.getElementById("sheetBpm").value = s.bpm;
       document.getElementById("sheetTextarea").value = s.sheet;
-      const res = JSON.parse(AndroidBridge.loadSheetText(s.sheet, s.bpm, s.title));
+      const res = JSON.parse(AndroidBridge.loadSheetText(s.sheet, s.bpm, s.title, false));
       if (res.success) {
         onSongLoaded(res);
         switchTab("player");
@@ -74,24 +74,44 @@ function renderSamples() {
 function renderPlaylist() {
   const box = document.getElementById("playlistBox");
   if (!playlist.length) {
-    box.innerHTML = `<div class="empty-state">Trống. Nạp bài MIDI hoặc Sheet rồi bấm "+ Thêm bài này".</div>`;
+    box.innerHTML = `<div class="empty-state">Chưa có bài nào được lưu. Mở file MIDI hoặc nạp Sheet để tự động lưu.</div>`;
     return;
   }
   box.innerHTML = "";
   playlist.forEach((item, idx) => {
     const row = document.createElement("div");
     row.className = "playlist-item";
-    row.innerHTML = `<div><b>${idx + 1}. ${item.title}</b><div class="meta-text">${item.noteCount} nốt</div></div>`;
+    const info = document.createElement("div");
+    info.style.minWidth = "0";
+    info.innerHTML = `<div><b>${idx + 1}. ${item.title}</b></div><div class="meta-text">${item.sourceType === "midi" ? "MIDI" : "Sheet"} • ${item.noteCount || 0} nốt</div>`;
+
+    const rm = document.createElement("button");
+    rm.className = "btn btn-danger-soft btn-xs";
+    rm.textContent = "✕";
+    rm.addEventListener("click", (e) => {
+      e.stopPropagation();
+      AndroidBridge.removeSavedSong(item.id);
+    });
+
+    row.appendChild(info);
+    row.appendChild(rm);
     row.addEventListener("click", () => {
-      const res = JSON.parse(AndroidBridge.loadSheetText(item.sheet, item.bpm, item.title));
+      const res = JSON.parse(AndroidBridge.playSavedSong(item.id));
       if (res.success) {
         onSongLoaded(res);
         showToast(`Đang chọn: ${item.title}`);
+      } else {
+        showToast(res.error || "Không mở được bài này");
       }
     });
     box.appendChild(row);
   });
 }
+
+window.onPlaylistLoaded = function (arr) {
+  playlist = Array.isArray(arr) ? arr : [];
+  renderPlaylist();
+};
 
 function switchTab(tabName) {
   document.querySelectorAll(".tab-btn").forEach((b) => {
@@ -175,13 +195,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const title = document.getElementById("sheetTitleInput").value || "Sheet Tự Nhập";
     const bpm = parseInt(document.getElementById("sheetBpm").value || "110", 10);
     const text = document.getElementById("sheetTextarea").value;
-    const res = JSON.parse(AndroidBridge.loadSheetText(text, bpm, title));
+    const res = JSON.parse(AndroidBridge.loadSheetText(text, bpm, title, true));
     if (res.success) {
       res.sheet = text;
       res.bpm = bpm;
       onSongLoaded(res);
       switchTab("player");
-      showToast(`Đã nạp ${res.noteCount} nốt!`);
+      showToast(`Đã nạp & lưu ${res.noteCount} nốt!`);
     } else {
       showToast("Không tìm thấy nốt hợp lệ trong Sheet");
     }
@@ -189,17 +209,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("btnAddCurrentPlaylist").addEventListener("click", () => {
     if (!currentSongMeta || !currentSongMeta.sheet) {
-      showToast("Hãy nạp 1 bài Sheet trước!");
+      showToast("File MIDI đã được tự động lưu sẵn!");
       return;
     }
-    playlist.push({ ...currentSongMeta });
-    renderPlaylist();
-    showToast("Đã thêm vào danh sách phát");
+    AndroidBridge.loadSheetText(currentSongMeta.sheet, currentSongMeta.bpm || 110, currentSongMeta.title, true);
+    showToast("Đã lưu vào danh sách phát");
   });
 
   document.getElementById("btnClearPlaylist").addEventListener("click", () => {
-    playlist = [];
-    renderPlaylist();
+    AndroidBridge.clearSavedSongs();
+    showToast("Đã xóa toàn bộ danh sách");
   });
 
   AndroidBridge.requestStatus();

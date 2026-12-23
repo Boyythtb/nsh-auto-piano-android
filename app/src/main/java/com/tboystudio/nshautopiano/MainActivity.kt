@@ -12,7 +12,10 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.util.UUID
 
 class MainActivity : AppCompatActivity() {
 
@@ -43,6 +46,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 pushStatusToWeb()
+                pushPlaylistToWeb()
             }
         }
         webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
@@ -60,6 +64,29 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         loadSavedCalibration()
         pushStatusToWeb()
+    }
+
+    private fun getSavedSongsArray(): JSONArray {
+        val prefs = getSharedPreferences("nsh_piano_prefs", MODE_PRIVATE)
+        val raw = prefs.getString("saved_songs_json", "[]") ?: "[]"
+        return try {
+            JSONArray(raw)
+        } catch (_: Exception) {
+            JSONArray()
+        }
+    }
+
+    private fun saveSongsArray(arr: JSONArray) {
+        val prefs = getSharedPreferences("nsh_piano_prefs", MODE_PRIVATE)
+        prefs.edit().putString("saved_songs_json", arr.toString()).apply()
+    }
+
+    private fun pushPlaylistToWeb() {
+        if (!::webView.isInitialized) return
+        val arr = getSavedSongsArray()
+        webView.post {
+            webView.evaluateJavascript("window.onPlaylistLoaded && window.onPlaylistLoaded($arr)", null)
+        }
     }
 
     private fun pushStatusToWeb() {
@@ -95,6 +122,26 @@ class MainActivity : AppCompatActivity() {
             PianoState.currentSong = song
             overlayManager.updateControlBar()
 
+            // Lưu file MIDI vào bộ nhớ nội bộ của app để dùng vĩnh viễn trừ khi xóa
+            val dir = File(filesDir, "saved_midis").apply { mkdirs() }
+            val id = UUID.randomUUID().toString().take(8)
+            val savedFile = File(dir, "${id}.mid")
+            savedFile.writeBytes(bytes)
+
+            val arr = getSavedSongsArray()
+            val item = JSONObject().apply {
+                put("id", id)
+                put("title", song.title)
+                put("sourceType", "midi")
+                put("filePath", savedFile.absolutePath)
+                put("noteCount", song.notes.size)
+                put("durationSec", song.durationSec)
+                put("suggestedTranspose", song.suggestedTranspose)
+            }
+            arr.put(item)
+            saveSongsArray(arr)
+            pushPlaylistToWeb()
+
             val json = JSONObject().apply {
                 put("title", song.title)
                 put("noteCount", song.notes.size)
@@ -104,7 +151,7 @@ class MainActivity : AppCompatActivity() {
             webView.post {
                 webView.evaluateJavascript("window.onSongLoaded && window.onSongLoaded($json)", null)
             }
-            Toast.makeText(this, "Đã nạp MIDI: $name (${song.notes.size} nốt)", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Đã nạp & lưu: $name (${song.notes.size} nốt)", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Lỗi đọc MIDI: ${e.message}", Toast.LENGTH_LONG).show()
         }
@@ -162,13 +209,32 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun loadSheetText(text: String, bpm: Int, title: String): String {
+        fun loadSheetText(text: String, bpm: Int, title: String, saveToList: Boolean): String {
             val song = MusicEngine.parseTextSheet(text, bpm, title)
             if (song.notes.isEmpty()) {
                 return JSONObject().put("success", false).toString()
             }
             PianoState.currentSong = song
             runOnUiThread { overlayManager.updateControlBar() }
+
+            if (saveToList) {
+                val arr = getSavedSongsArray()
+                val id = UUID.randomUUID().toString().take(8)
+                val item = JSONObject().apply {
+                    put("id", id)
+                    put("title", song.title)
+                    put("sourceType", "sheet")
+                    put("sheet", text)
+                    put("bpm", bpm)
+                    put("noteCount", song.notes.size)
+                    put("durationSec", song.durationSec)
+                    put("suggestedTranspose", song.suggestedTranspose)
+                }
+                arr.put(item)
+                saveSongsArray(arr)
+                runOnUiThread { pushPlaylistToWeb() }
+            }
+
             return JSONObject().apply {
                 put("success", true)
                 put("title", song.title)
@@ -176,6 +242,72 @@ class MainActivity : AppCompatActivity() {
                 put("durationSec", song.durationSec)
                 put("suggestedTranspose", song.suggestedTranspose)
             }.toString()
+        }
+
+        @JavascriptInterface
+        fun playSavedSong(id: String): String {
+            val arr = getSavedSongsArray()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                if (obj.optString("id") == id) {
+                    return try {
+                        val song = if (obj.optString("sourceType") == "midi") {
+                            val file = File(obj.optString("filePath"))
+                            if (!file.exists()) {
+                                return JSONObject().put("success", false).put("error", "Không tìm thấy file").toString()
+                            }
+                            MusicEngine.parseMidi(file.readBytes(), obj.optString("title"))
+                        } else {
+                            MusicEngine.parseTextSheet(
+                                obj.optString("sheet"),
+                                obj.optInt("bpm", 110),
+                                obj.optString("title")
+                            )
+                        }
+                        PianoState.currentSong = song
+                        runOnUiThread { overlayManager.updateControlBar() }
+                        JSONObject().apply {
+                            put("success", true)
+                            put("title", song.title)
+                            put("noteCount", song.notes.size)
+                            put("durationSec", song.durationSec)
+                            put("suggestedTranspose", song.suggestedTranspose)
+                        }.toString()
+                    } catch (e: Exception) {
+                        JSONObject().put("success", false).put("error", e.message).toString()
+                    }
+                }
+            }
+            return JSONObject().put("success", false).put("error", "Không tìm thấy bài hát").toString()
+        }
+
+        @JavascriptInterface
+        fun removeSavedSong(id: String) {
+            val arr = getSavedSongsArray()
+            val next = JSONArray()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                if (obj.optString("id") == id) {
+                    val fp = obj.optString("filePath")
+                    if (fp.isNotEmpty()) {
+                        try { File(fp).delete() } catch (_: Exception) {}
+                    }
+                } else {
+                    next.put(obj)
+                }
+            }
+            saveSongsArray(next)
+            runOnUiThread { pushPlaylistToWeb() }
+        }
+
+        @JavascriptInterface
+        fun clearSavedSongs() {
+            val dir = File(filesDir, "saved_midis")
+            if (dir.exists()) {
+                try { dir.deleteRecursively() } catch (_: Exception) {}
+            }
+            saveSongsArray(JSONArray())
+            runOnUiThread { pushPlaylistToWeb() }
         }
 
         @JavascriptInterface
@@ -200,7 +332,10 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun requestStatus() {
-            runOnUiThread { pushStatusToWeb() }
+            runOnUiThread {
+                pushStatusToWeb()
+                pushPlaylistToWeb()
+            }
         }
     }
 }
