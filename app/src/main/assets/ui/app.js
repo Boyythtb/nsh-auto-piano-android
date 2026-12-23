@@ -151,6 +151,12 @@ window.onSongLoaded = function (data) {
   document.getElementById("songTitle").textContent = data.title || "Bài nhạc";
   const tr = data.suggestedTranspose || 0;
   document.getElementById("songMeta").textContent = `${data.noteCount} nốt • ${Math.floor(data.durationSec)}s • Gợi ý Transpose: ${tr >= 0 ? "+" : ""}${tr}`;
+  const trRange = document.getElementById("transposeRange");
+  if (trRange) {
+    trRange.value = String(tr);
+    document.getElementById("transposeVal").textContent = tr >= 0 ? `+${tr}` : String(tr);
+    AndroidBridge.setTranspose(tr);
+  }
 };
 
 window.onStatusUpdate = function (st) {
