@@ -1,3 +1,26 @@
+// Fallback giả lập khi xem demo giao diện trên trình duyệt PC / IDE
+if (typeof window.AndroidBridge === "undefined") {
+  window.AndroidBridge = {
+    openMidiPicker: () => showToast("Demo PC: Mở chọn file MIDI"),
+    openAccessibilitySettings: () => showToast("Demo PC: Mở cài đặt Trợ năng"),
+    openOverlaySettings: () => showToast("Demo PC: Mở cài đặt Cửa sổ nổi"),
+    launchFloatingOverlay: () => showToast("Demo PC: Bật Thanh Điều Khiển Nổi"),
+    loadSheetText: (text, bpm, title) =>
+      JSON.stringify({ success: true, title, noteCount: text.trim().split(/\s+/).length, durationSec: 45, suggestedTranspose: 0 }),
+    playSavedSong: () => JSON.stringify({ success: true, title: "Demo Song", noteCount: 42, durationSec: 30, suggestedTranspose: 0 }),
+    removeSavedSong: () => {},
+    clearSavedSongs: () => {},
+    setSpeed: () => {},
+    setTranspose: () => {},
+    setMode36: () => {},
+    setAutoFold: () => {},
+    checkForUpdates: () => showToast("Demo PC: Đang dùng bản mới nhất v1.1.0"),
+    requestStatus: () =>
+      window.onStatusUpdate &&
+      window.onStatusUpdate({ accOk: true, ovOk: true, tlX: 320, tlY: 520, brX: 1980, brY: 860 }),
+  };
+}
+
 const SHARP_PCS = new Set([1, 3, 6, 8, 10]);
 const OCTAVE_ROWS = [
   { label: "Cao", startMidi: 72 },

@@ -8,7 +8,7 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="NSH Cổ Cầm Auto"
+        android:label="NTH_Auto_Piano"
         android:supportsRtl="true"
         android:theme="@style/Theme.Material3.Light.NoActionBar">
 
