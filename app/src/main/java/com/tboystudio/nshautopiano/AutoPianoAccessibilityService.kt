@@ -114,17 +114,13 @@ class AutoPianoAccessibilityService : AccessibilityService() {
 
                 val (targetSec, midis) = groups[idx]
                 if (PianoState.currentTimeSec >= targetSec) {
-                    val nextGap = if (idx + 1 < groups.size) groups[idx + 1].first - targetSec else 1.0
-                    val limit = if (nextGap < 0.14) 1 else 2
-
-                    // Ưu tiên nốt cao nhất (giai điệu), đoạn chạy nhanh chỉ giữ 1 nốt để không bị loạn
-                    val points = midis.distinct().sortedDescending().mapNotNull { rawMidi ->
+                    val points = midis.distinct().mapNotNull { rawMidi ->
                         var m = rawMidi + PianoState.transpose
                         if (PianoState.autoFold) m = MusicEngine.foldToRange(m)
                         if (m !in 48..83) return@mapNotNull null
                         if (!PianoState.mode36Keys) m = MusicEngine.roundToNatural21(m)
                         PianoState.getPointForMidi(m)
-                    }.distinctBy { "${it.x.toInt()}_${it.y.toInt()}" }.take(limit)
+                    }.distinctBy { "${it.x.toInt()}_${it.y.toInt()}" }
 
                     if (points.isNotEmpty()) {
                         dispatchMultiTouch(points)

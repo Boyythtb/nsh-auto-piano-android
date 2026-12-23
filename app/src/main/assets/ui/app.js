@@ -149,13 +149,13 @@ function switchTab(tabName) {
 window.onSongLoaded = function (data) {
   currentSongMeta = data;
   document.getElementById("songTitle").textContent = data.title || "Bài nhạc";
-  const tr = data.suggestedTranspose || 0;
-  document.getElementById("songMeta").textContent = `${data.noteCount} nốt • ${Math.floor(data.durationSec)}s • Gợi ý Transpose: ${tr >= 0 ? "+" : ""}${tr}`;
+  const suggested = data.suggestedTranspose || 0;
+  document.getElementById("songMeta").textContent = `${data.noteCount} nốt • ${Math.floor(data.durationSec)}s • Gợi ý: ${suggested >= 0 ? "+" : ""}${suggested}`;
   const trRange = document.getElementById("transposeRange");
   if (trRange) {
-    trRange.value = String(tr);
-    document.getElementById("transposeVal").textContent = tr >= 0 ? `+${tr}` : String(tr);
-    AndroidBridge.setTranspose(tr);
+    trRange.value = "0";
+    document.getElementById("transposeVal").textContent = "0";
+    AndroidBridge.setTranspose(0);
   }
 };
 
