@@ -27,21 +27,18 @@ object MusicEngine {
         'q' to 72, 'w' to 74, 'e' to 76, 'r' to 77, 't' to 79, 'y' to 81, 'u' to 83
     )
 
-    // Vị trí X chuẩn hóa (0.0 .. 1.0) theo 7 cột tự nhiên (Đô, Rê, Mi, Fa, Sol, La, Si)
-    // Các nốt thăng (chấm xanh) nằm chính giữa 2 nốt tự nhiên lân cận (giống hệt ảnh game Nghịch Thủy Hàn)
-    val CHROMATIC_X_RATIO = doubleArrayOf(
-        0.0 / 6.0,   // C  (0)
-        0.5 / 6.0,   // C# (1)
-        1.0 / 6.0,   // D  (2)
-        1.5 / 6.0,   // D# (3)
-        2.0 / 6.0,   // E  (4)
-        3.0 / 6.0,   // F  (5)
-        3.5 / 6.0,   // F# (6)
-        4.0 / 6.0,   // G  (7)
-        4.5 / 6.0,   // G# (8)
-        5.0 / 6.0,   // A  (9)
-        5.5 / 6.0,   // A# (10)
-        6.0 / 6.0    // B  (11)
+    // Trên bản Mobile, 12 phím (cả nốt tự nhiên & thăng) mỗi hàng được chia ĐỀU thành 11 khoảng (0/11 .. 11/11)
+    val CHROMATIC_X_RATIO = DoubleArray(12) { pc -> pc / 11.0 }
+
+    // Chế độ 21 phím chỉ có 7 phím tự nhiên mỗi hàng chia đều 6 khoảng (0/6 .. 6/6)
+    val NATURAL_X_RATIO = mapOf(
+        0 to 0.0 / 6.0,
+        2 to 1.0 / 6.0,
+        4 to 2.0 / 6.0,
+        5 to 3.0 / 6.0,
+        7 to 4.0 / 6.0,
+        9 to 5.0 / 6.0,
+        11 to 6.0 / 6.0
     )
 
     fun isNatural(midi: Int): Boolean = (midi % 12) in NATURAL_PCS

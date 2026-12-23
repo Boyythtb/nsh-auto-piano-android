@@ -34,7 +34,11 @@ object PianoState {
             else -> 2       // Thấp
         }
         val pc = midi % 12
-        val xRatio = MusicEngine.CHROMATIC_X_RATIO[pc].toFloat()
+        val xRatio = if (mode36Keys) {
+            MusicEngine.CHROMATIC_X_RATIO[pc].toFloat()
+        } else {
+            (MusicEngine.NATURAL_X_RATIO[pc] ?: MusicEngine.CHROMATIC_X_RATIO[pc]).toFloat()
+        }
         val yRatio = rowIdx / 2.0f
 
         val x = topLeftX + (bottomRightX - topLeftX) * xRatio

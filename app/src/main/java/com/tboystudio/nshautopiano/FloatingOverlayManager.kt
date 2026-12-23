@@ -257,11 +257,19 @@ class CalibrationOverlayView(
         for (row in 0..2) {
             val y = PianoState.topLeftY + (PianoState.bottomRightY - PianoState.topLeftY) * (row / 2f)
             canvas.drawLine(PianoState.topLeftX, y, PianoState.bottomRightX, y, linePaint)
-            for (pc in 0..11) {
-                val xRatio = MusicEngine.CHROMATIC_X_RATIO[pc].toFloat()
-                val x = PianoState.topLeftX + (PianoState.bottomRightX - PianoState.topLeftX) * xRatio
-                val isNat = MusicEngine.isNatural(60 + pc)
-                canvas.drawCircle(x, y, if (isNat) 16f else 12f, if (isNat) whiteDotPaint else blueDotPaint)
+            if (PianoState.mode36Keys) {
+                for (pc in 0..11) {
+                    val xRatio = MusicEngine.CHROMATIC_X_RATIO[pc].toFloat()
+                    val x = PianoState.topLeftX + (PianoState.bottomRightX - PianoState.topLeftX) * xRatio
+                    val isNat = MusicEngine.isNatural(60 + pc)
+                    canvas.drawCircle(x, y, if (isNat) 16f else 12f, if (isNat) whiteDotPaint else blueDotPaint)
+                }
+            } else {
+                for (pc in listOf(0, 2, 4, 5, 7, 9, 11)) {
+                    val xRatio = (MusicEngine.NATURAL_X_RATIO[pc] ?: 0.0).toFloat()
+                    val x = PianoState.topLeftX + (PianoState.bottomRightX - PianoState.topLeftX) * xRatio
+                    canvas.drawCircle(x, y, 16f, whiteDotPaint)
+                }
             }
         }
 
