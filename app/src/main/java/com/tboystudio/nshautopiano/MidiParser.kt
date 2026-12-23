@@ -61,11 +61,13 @@ object MusicEngine {
         if (midis.isEmpty()) return 0
         var bestShift = 0
         var bestScore = Int.MIN_VALUE
-        for (shift in -11..12) {
+        for (shift in -6..6) {
             var score = 0
             for (m in midis) {
                 val nm = m + shift
-                if (nm in 48..83) score += 2
+                if (nm in 48..83) score += 5
+                else if (nm > 83) score -= 8
+                else score -= 2
                 if ((nm % 12) in NATURAL_PCS) score += 3
             }
             if (score > bestScore || (score == bestScore && abs(shift) < abs(bestShift))) {
