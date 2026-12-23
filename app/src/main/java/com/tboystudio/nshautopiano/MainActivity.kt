@@ -15,6 +15,8 @@ import androidx.appcompat.app.AppCompatActivity
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.UUID
 
 class MainActivity : AppCompatActivity() {
@@ -336,6 +338,51 @@ class MainActivity : AppCompatActivity() {
                 pushStatusToWeb()
                 pushPlaylistToWeb()
             }
+        }
+
+        @JavascriptInterface
+        fun checkForUpdates() {
+            val currentVer = "1.1.0"
+            Thread {
+                try {
+                    val url = URL("https://api.github.com/repos/Boyythtb/nsh-auto-piano-android/releases/latest")
+                    val conn = (url.openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 6000
+                        readTimeout = 6000
+                        setRequestProperty("User-Agent", "NSH-AutoPiano-Android")
+                    }
+                    val body = conn.inputStream.bufferedReader().readText()
+                    val json = JSONObject(body)
+                    val tag = json.optString("tag_name", "").trimStart('v', 'V')
+                    var dlUrl = json.optString("html_url", "https://github.com/Boyythtb/nsh-auto-piano-android/releases")
+                    val assets = json.optJSONArray("assets")
+                    if (assets != null) {
+                        for (i in 0 until assets.length()) {
+                            val a = assets.getJSONObject(i)
+                            if (a.optString("name", "").endsWith(".apk", ignoreCase = true)) {
+                                dlUrl = a.optString("browser_download_url", dlUrl)
+                                break
+                            }
+                        }
+                    }
+                    val curParts = currentVer.split(".").mapNotNull { it.toIntOrNull() }
+                    val newParts = tag.split(".").mapNotNull { it.toIntOrNull() }
+                    val hasNew = newParts.isNotEmpty() && newParts.zip(curParts).any { it.first > it.second }
+                    runOnUiThread {
+                        if (hasNew) {
+                            Toast.makeText(this@MainActivity, "Có bản mới v$tag! Đang mở link tải...", Toast.LENGTH_LONG).show()
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(dlUrl)))
+                        } else {
+                            Toast.makeText(this@MainActivity, "Bạn đang dùng bản mới nhất (v$currentVer)", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                } catch (_: Exception) {
+                    runOnUiThread {
+                        Toast.makeText(this@MainActivity, "Chưa kiểm tra được bản cập nhật.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }.start()
         }
     }
 }

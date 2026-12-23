@@ -222,5 +222,10 @@ document.addEventListener("DOMContentLoaded", () => {
     showToast("Đã xóa toàn bộ danh sách");
   });
 
+  document.getElementById("btnCheckUpdateAndroid").addEventListener("click", () => {
+    showToast("Đang kiểm tra bản mới...");
+    AndroidBridge.checkForUpdates();
+  });
+
   AndroidBridge.requestStatus();
 });
