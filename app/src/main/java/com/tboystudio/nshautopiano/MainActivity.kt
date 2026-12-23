@@ -342,20 +342,20 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun checkForUpdates() {
-            val currentVer = "1.1.0"
+            val currentVer = "1.2.0"
             Thread {
                 try {
-                    val url = URL("https://api.github.com/repos/Boyythtb/nsh-auto-piano-android/releases/latest")
+                    val url = URL("https://api.github.com/repos/Boyythtb/NTH_Auto_Piano/releases/latest")
                     val conn = (url.openConnection() as HttpURLConnection).apply {
                         requestMethod = "GET"
                         connectTimeout = 6000
                         readTimeout = 6000
-                        setRequestProperty("User-Agent", "NSH-AutoPiano-Android")
+                        setRequestProperty("User-Agent", "NTH-AutoPiano-Android")
                     }
                     val body = conn.inputStream.bufferedReader().readText()
                     val json = JSONObject(body)
                     val tag = json.optString("tag_name", "").trimStart('v', 'V')
-                    var dlUrl = json.optString("html_url", "https://github.com/Boyythtb/nsh-auto-piano-android/releases")
+                    var dlUrl = json.optString("html_url", "https://github.com/Boyythtb/NTH_Auto_Piano/releases")
                     val assets = json.optJSONArray("assets")
                     if (assets != null) {
                         for (i in 0 until assets.length()) {
@@ -368,7 +368,16 @@ class MainActivity : AppCompatActivity() {
                     }
                     val curParts = currentVer.split(".").mapNotNull { it.toIntOrNull() }
                     val newParts = tag.split(".").mapNotNull { it.toIntOrNull() }
-                    val hasNew = newParts.isNotEmpty() && newParts.zip(curParts).any { it.first > it.second }
+                    val maxLen = maxOf(curParts.size, newParts.size)
+                    var hasNew = false
+                    for (i in 0 until maxLen) {
+                        val n = newParts.getOrElse(i) { 0 }
+                        val c = curParts.getOrElse(i) { 0 }
+                        if (n != c) {
+                            hasNew = n > c
+                            break
+                        }
+                    }
                     runOnUiThread {
                         if (hasNew) {
                             Toast.makeText(this@MainActivity, "Có bản mới v$tag! Đang mở link tải...", Toast.LENGTH_LONG).show()
