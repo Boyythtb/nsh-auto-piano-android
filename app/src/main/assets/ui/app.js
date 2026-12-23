@@ -60,11 +60,12 @@ function renderSamples() {
       document.getElementById("sheetTitleInput").value = s.title;
       document.getElementById("sheetBpm").value = s.bpm;
       document.getElementById("sheetTextarea").value = s.sheet;
-      const res = JSON.parse(AndroidBridge.loadSheetText(s.sheet, s.bpm, s.title, false));
+      const alreadySaved = playlist.some((it) => it.title === s.title);
+      const res = JSON.parse(AndroidBridge.loadSheetText(s.sheet, s.bpm, s.title, !alreadySaved));
       if (res.success) {
         onSongLoaded(res);
         switchTab("player");
-        showToast(`Đã nạp: ${s.title}`);
+        showToast(`Đã nạp & lưu: ${s.title}`);
       }
     });
     box.appendChild(div);
